@@ -1,5 +1,5 @@
  numpy==1.19.2 
-scikit_learn==1.0 
+scikit_learn==1.5.0 
 scapy==2.4.3
 seaborn==0.11.2
 category_encoders==2.2.2
