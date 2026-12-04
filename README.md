@@ -11,7 +11,7 @@ It bundles [Planter](https://github.com/In-Network-Machine-Learning/Planter) wit
 
 ## Getting started
 
-Use the prebuilt PlanPi image to get started. You do not need to build it yourself.
+Use the prebuilt PlanPi image to get started.
 
 1. Download the Raspberry Pi 5 image ZIP from [Releases](https://github.com/ox-computing/PlanPi/releases) and verify it against the accompanying SHA-256 checksum.
 2. Extract the `.img` and follow the [official Raspberry Pi Imager guide](https://www.raspberrypi.com/documentation/computers/imager.html#write-an-image) to write it to a microSD card. Select **Raspberry Pi 5** and **Use custom**.
