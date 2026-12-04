@@ -43,16 +43,24 @@ See the [source inventory](manifests/sources.md) for component sources.
 
 ```bash
 bash scripts/preflight.sh
+
 ./build_all.sh
 ./scripts/install_arm64_build_dependencies.sh
+
 # Start the first component. Wait for it to finish before starting bmv2,
 # p4c, p4-dpdk, and planter, in that order.
 ./scripts/start_arm_component.sh common
 ./scripts/status_arm_builds.sh
+
 # After all five packages have built and been verified on the ARM builder:
 ./scripts/prepare_pigen_builder.sh
 ./scripts/sync_pigen_inputs.sh
 ./scripts/configure_pigen.sh
+
 ./scripts/build_image.sh
 ./scripts/status_image_build.sh
 ```
+
+## Paper
+
+[PlanPi: In-Network Machine Learning via p4c-dpdk](https://ora.ox.ac.uk/objects/uuid%3Af90dd9fe-d7b9-423f-b7b8-6624fcf594e4) (EuroP4 2026)
