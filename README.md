@@ -19,15 +19,30 @@ Use the prebuilt PlanPi image to get started. You do not need to build it yourse
 
 ### First boot and tests
 
-The image smoke test compiles the DT-EB (decision tree) and RF-EB (random
-forest) examples for UNSW-NB15 five-tuple data. The local packet tests run the
-same DT-EB example on BMv2 and P4-DPDK.
+Run `planter --help` to check the Planter command. The examples below use
+UNSW-NB15 five-tuple data and show the final summary line from each test.
 
-```bash
-planter --help
-sudo /usr/local/sbin/p4pi-image-smoke-test
-sudo /usr/local/sbin/p4pi-local-test bmv2
-sudo /usr/local/sbin/p4pi-local-test p4-dpdk
+**Image smoke test.** Checks the installed tools and compiles the DT-EB
+(decision tree) and RF-EB (random forest) examples for both backends.
+
+```console
+$ sudo /usr/local/sbin/p4pi-image-smoke-test
+P4Pi Planter image smoke test passed
+```
+
+**BMv2 local test.** Sends test packets through the DT-EB model on BMv2 and
+checks the predictions against the Planter reference and the dataset labels.
+
+```console
+$ sudo /usr/local/sbin/p4pi-local-test bmv2
+sent=45 received=45 model_matches=45/45 label_matches=45/45
+```
+
+**P4-DPDK local test.** Runs the same DT-EB model and checks on P4-DPDK.
+
+```console
+$ sudo /usr/local/sbin/p4pi-local-test p4-dpdk
+sent=45 received=45 model_matches=45/45 label_matches=45/45
 ```
 
 ## Repack and distribute PlanPi
