@@ -30,38 +30,19 @@ sudo /usr/local/sbin/p4pi-local-test bmv2
 sudo /usr/local/sbin/p4pi-local-test p4-dpdk
 ```
 
-## Customize and distribute an image
+## Repack and distribute PlanPi
 
-Start from a PlanPi image prepared for redistribution, without shared passwords,
-SSH keys, or device-specific Wi-Fi settings. Add your own scripts, P4 examples,
-or model assets to a copy of the image. Planter, BMv2, and P4-DPDK do not need
-to be rebuilt for these file-only additions.
-
-For example, save this as `my-feature.sh`:
-
-```sh
-#!/bin/sh
-printf '%s\n' 'Hello from the custom PlanPi image.'
-```
-
-On a Linux machine with Python 3 and
-[`guestfish`](https://www.libguestfs.org/guestfish.1.html), run this from the
-PlanPi checkout with the base ZIP, its matching `.zip.sha256`, and your script:
+1. Download a PlanPi release, verify the ZIP checksum, and extract the `.img`.
+2. Work on a copy of the image. Apply your changes to its root filesystem, including any ARM64 dependencies. Use a clean image without personal accounts, SSH keys, or Wi-Fi settings.
+3. Unmount the modified image, then flash it to a test microSD card. Check that it boots, your changes work, and the bundled BMv2 and P4-DPDK examples still run.
+4. Give the modified image a new filename. Compress it and generate a SHA-256 checksum for the ZIP:
 
 ```bash
-python3 scripts/customize_image.py PlanPi-arm64.zip my-feature.sh
+zip PlanPi-custom-arm64.zip PlanPi-custom-arm64.img
+sha256sum PlanPi-custom-arm64.zip > PlanPi-custom-arm64.zip.sha256
 ```
 
-Use the actual ZIP filename and allow free space for up to two uncompressed
-images. The command checks the base ZIP's SHA-256, installs the script as
-`/usr/local/bin/my-feature`, and prints the paths to the new ZIP and checksum.
-Use `--name` to choose another command name or `--output-dir` to use a separate
-build disk.
-
-Flash the new ZIP's `.img` to a test card. Run `my-feature` and the local
-BMv2 and P4-DPDK checks before publishing the ZIP and its `.sha256` file
-together. If your feature needs new system packages or runtime changes, build
-and test those changes for ARM64 before creating the distributable image.
+Publish the ZIP and its `.sha256` file together.
 
 ## Paper
 
