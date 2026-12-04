@@ -11,6 +11,18 @@ It bundles [Planter](https://github.com/In-Network-Machine-Learning/Planter) wit
 - `pi-gen/`: Trixie configuration and PlanPi installation and test stage.
 - `scripts/`: controller, native package builder and image builder workflow.
 
+## First boot and tests
+
+Configure the user, Wi-Fi and SSH public key for the device through cloud-init.
+After boot and login, run:
+
+```bash
+planter --help
+sudo /usr/local/sbin/p4pi-image-smoke-test
+sudo /usr/local/sbin/p4pi-local-test bmv2
+sudo /usr/local/sbin/p4pi-local-test p4-dpdk
+```
+
 ## Build workflow
 
 Use a Debian Trixie ARM64 package builder and a dedicated Linux amd64 image
@@ -18,9 +30,7 @@ builder with Docker and ARM64 emulation. Copy `config/build.env.example`,
 fill in the source paths, SSH aliases and fresh build directories, then set
 `P4PI_BUILD_CONFIG` to that file.
 
-Use the source versions listed in the [source inventory](manifests/sources.md).
-The Planter checkout supplies the frozen DT-EB and RF-EB artifacts through
-its `.local-results/` directory.
+See the [source inventory](manifests/sources.md) for component sources.
 
 ```bash
 bash scripts/preflight.sh
@@ -36,16 +46,4 @@ bash scripts/preflight.sh
 ./scripts/configure_pigen.sh
 ./scripts/build_image.sh
 ./scripts/status_image_build.sh
-```
-
-## First boot and tests
-
-Configure the user, Wi-Fi and SSH public key for the device through cloud-init.
-After boot and login, run:
-
-```bash
-planter --help
-sudo /usr/local/sbin/p4pi-image-smoke-test
-sudo /usr/local/sbin/p4pi-local-test bmv2
-sudo /usr/local/sbin/p4pi-local-test p4-dpdk
 ```
