@@ -11,8 +11,10 @@ It bundles [Planter](https://github.com/In-Network-Machine-Learning/Planter) wit
 
 ## Getting started
 
+Use the prebuilt PlanPi image to get started. You do not need to build it yourself.
+
 1. Download the Raspberry Pi 5 image ZIP from [Releases](https://github.com/ox-computing/PlanPi/releases) and verify it against the accompanying SHA-256 checksum.
-2. Extract the `.img` and write it to a microSD card with [Raspberry Pi Imager](https://www.raspberrypi.com/documentation/computers/imager.html), using **Use custom**.
+2. Extract the `.img` and follow the [official Raspberry Pi Imager guide](https://www.raspberrypi.com/documentation/computers/imager.html#write-an-image) to write it to a microSD card. Select **Raspberry Pi 5** and **Use custom**.
 3. Configure the device's user, Wi-Fi and SSH public key through cloud-init, then boot and sign in.
 
 ### First boot and tests
@@ -28,38 +30,38 @@ sudo /usr/local/sbin/p4pi-local-test bmv2
 sudo /usr/local/sbin/p4pi-local-test p4-dpdk
 ```
 
-## Build workflow
+## Customize and distribute an image
 
-- `packages/`: ARM64 Debian package recipes and runtime dependencies.
-- `pi-gen/`: Trixie configuration and PlanPi installation and test stage.
-- `scripts/`: controller, native package builder and image builder workflow.
+Start from a PlanPi image prepared for redistribution, without shared passwords,
+SSH keys, or device-specific Wi-Fi settings. Add your own scripts, P4 examples,
+or model assets to a copy of the image. Planter, BMv2, and P4-DPDK do not need
+to be rebuilt for these file-only additions.
 
-Use a Debian Trixie ARM64 package builder and a dedicated Linux amd64 image
-builder with Docker and ARM64 emulation. Copy `config/build.env.example`,
-fill in the source paths, SSH aliases and fresh build directories, then set
-`P4PI_BUILD_CONFIG` to that file.
+For example, save this as `my-feature.sh`:
 
-See the [source inventory](manifests/sources.md) for component sources.
+```sh
+#!/bin/sh
+printf '%s\n' 'Hello from the custom PlanPi image.'
+```
+
+On a Linux machine with Python 3 and
+[`guestfish`](https://www.libguestfs.org/guestfish.1.html), run this from the
+PlanPi checkout with the base ZIP, its matching `.zip.sha256`, and your script:
 
 ```bash
-bash scripts/preflight.sh
-
-./build_all.sh
-./scripts/install_arm64_build_dependencies.sh
-
-# Start the first component. Wait for it to finish before starting bmv2,
-# p4c, p4-dpdk, and planter, in that order.
-./scripts/start_arm_component.sh common
-./scripts/status_arm_builds.sh
-
-# After all five packages have built and been verified on the ARM builder:
-./scripts/prepare_pigen_builder.sh
-./scripts/sync_pigen_inputs.sh
-./scripts/configure_pigen.sh
-
-./scripts/build_image.sh
-./scripts/status_image_build.sh
+python3 scripts/customize_image.py PlanPi-arm64.zip my-feature.sh
 ```
+
+Use the actual ZIP filename and allow free space for up to two uncompressed
+images. The command checks the base ZIP's SHA-256, installs the script as
+`/usr/local/bin/my-feature`, and prints the paths to the new ZIP and checksum.
+Use `--name` to choose another command name or `--output-dir` to use a separate
+build disk.
+
+Flash the new ZIP's `.img` to a test card. Run `my-feature` and the local
+BMv2 and P4-DPDK checks before publishing the ZIP and its `.sha256` file
+together. If your feature needs new system packages or runtime changes, build
+and test those changes for ARM64 before creating the distributable image.
 
 ## Paper
 
