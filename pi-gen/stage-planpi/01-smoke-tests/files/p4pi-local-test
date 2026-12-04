@@ -1,0 +1,75 @@
+#!/bin/bash
+set -euo pipefail
+[[ $# == 1 && ( $1 == bmv2 || $1 == p4-dpdk ) && $EUID == 0 ]] || {
+    echo "Usage: sudo p4pi-local-test {bmv2|p4-dpdk}" >&2; exit 2;
+}
+exec 9>/run/lock/p4pi-local-test.lock
+flock -n 9
+e=/usr/share/p4pi/examples/UNSW_5_tuple/DT_EB
+p=/usr/share/p4pi/planter
+s=$p/src/targets/p4c_dpdk/software
+d=$(mktemp -d /var/tmp/p4pi-local-test.XXXXXX)
+echo "Logs: $d"
+export PATH=/opt/p4pi/bin:$PATH
+a=pa$$ b=pb$$ c=pc$$ f=pd$$
+pid= x= y=
+cleanup() {
+    if [[ -n $pid ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi
+    if [[ -n $x ]]; then ip link del "$a"; fi
+    if [[ -n $y ]]; then ip link del "$c"; fi
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM HUP
+if [[ $1 == p4-dpdk ]]; then
+    if pgrep -x bf_switchd || ip link show PLANter0 2>/dev/null || ip link show PLANter1 2>/dev/null ||
+       ss -H -ltn 'sport = :9999' | grep -q .; then
+        echo 'Existing SWX runtime, control listener or TAP; refusing to start' >&2; exit 2
+    fi
+    cp -R "$e/p4_dpdk/." "$d/"
+    /usr/bin/python3 - "$d/build/DT_performance_UNSW_5_tuple.conf" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+conf = Path(sys.argv[1])
+data = json.loads(conf.read_text())
+
+def relocate(record, field):
+    target = conf.parent / Path(record[field]).name
+    if not target.is_file():
+        raise FileNotFoundError(f"Bundled file missing for {field}: {target}")
+    record[field] = str(target)
+
+for device in data["p4_devices"]:
+    for program in device["p4_programs"]:
+        for field in ("bfrt-config", "port-config"):
+            relocate(program, field)
+        for pipeline in program["p4_pipelines"]:
+            for field in ("context", "config"):
+                relocate(pipeline, field)
+conf.write_text(json.dumps(data, indent=2) + "\n")
+PY
+    /usr/bin/python3 "$p/src/scripts/prepare_saved_p4dpdk_loader.py" --case-dir "$d" --output "$d/load_local.py"
+    /usr/bin/python3 "$s/runtime_test.py" --builder-config "$d/build/DT_performance_UNSW_5_tuple.conf" \
+        --load-tables "$d/load_local.py" --input-data "$d/Test_Data.json" --sde-install /opt/p4pi \
+        --log-dir "$d/runtime" --startup-timeout 20 --loader-timeout 45 --pipeline-timeout 20 --packet-timeout 30
+else
+    port=19090
+    if ss -H -ltn "sport = :$port" | grep -q .; then echo 'Thrift port already occupied' >&2; exit 2; fi
+    ip link add "$a" type veth peer name "$b"; x=1
+    ip link add "$c" type veth peer name "$f"; y=1
+    for iface in "$a" "$b" "$c" "$f"; do ip link set "$iface" up; done
+    /opt/p4pi/bin/simple_switch --thrift-port "$port" -i "0@$b" -i "1@$c" \
+        "$e/bmv2/DT_performance_UNSW_5_tuple_benchmark.json" >"$d/switch.log" 2>&1 &
+    pid=$!
+    for i in {1..40}; do
+        kill -0 "$pid"
+        if ss -H -ltn "sport = :$port" | grep -q .; then break; fi
+        sleep .25
+    done
+    timeout 25 /opt/p4pi/bin/simple_switch_CLI --thrift-port "$port" \
+        <"$e/bmv2/s1-commands.txt" >"$d/load.log" 2>&1
+    if grep -Ei 'error|invalid' "$d/load.log"; then exit 3; fi
+    timeout 20 /usr/bin/python3 "$s/packet_test.py" --ingress "$a" --egress "$f" \
+        --input-data "$e/p4_dpdk/Test_Data.json" --json-output "$d/result.json"
+fi

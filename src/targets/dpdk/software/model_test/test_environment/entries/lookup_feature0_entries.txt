@@ -1,8 +1,0 @@
-match 64/192 priority 0 action extract_feature0 tree 0
-match 32/224 priority 1 action extract_feature0 tree 0
-match 16/240 priority 2 action extract_feature0 tree 0
-match 8/248 priority 3 action extract_feature0 tree 0
-match 4/252 priority 4 action extract_feature0 tree 0
-match 2/254 priority 5 action extract_feature0 tree 0
-match 1/255 priority 6 action extract_feature0 tree 0
-match 0/255 priority 7 action extract_feature0 tree 0

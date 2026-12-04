@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+prefix="${P4PI_PREFIX:-/opt/p4pi}"
+export PATH="${prefix}/bin:${PATH}"
+export LD_LIBRARY_PATH="${prefix}/lib:${prefix}/lib64:${prefix}/lib/aarch64-linux-gnu:${LD_LIBRARY_PATH:-}"
+
+required=(p4c-bm2-ss p4c-dpdk simple_switch bf_switchd python3)
+for command_name in "${required[@]}"; do
+    command -v "${command_name}" >/dev/null || {
+        echo "missing required command: ${command_name}" >&2
+        exit 1
+    }
+done
+
+p4c-bm2-ss --version
+p4c-dpdk --version
+simple_switch --version
+
+if [[ "${1:-}" != --build-time ]]; then
+    bf_switchd --version || true
+fi
+
+test -f /usr/share/p4pi/planter/Planter.py
+python3 -m py_compile /usr/share/p4pi/planter/Planter.py
+
+smoke_dir="$(mktemp -d)"
+trap 'rm -rf "${smoke_dir}"' EXIT INT TERM HUP
+for model in DT_EB RF_EB; do
+    example_root="/usr/share/p4pi/examples/UNSW_5_tuple/${model}"
+    v1model_source="$(find "${example_root}/bmv2" -maxdepth 1 -name '*.p4' -type f -print -quit)"
+    psa_source="$(find "${example_root}/p4_dpdk" -maxdepth 1 -name '*.p4' -type f -print -quit)"
+    test -n "${v1model_source}"
+    test -n "${psa_source}"
+    p4c-bm2-ss --p4v 16 \
+        -o "${smoke_dir}/${model}.bmv2.json" "${v1model_source}"
+    p4c-dpdk --target dpdk --arch psa \
+        --p4runtime-files "${smoke_dir}/${model}.p4info.txtpb" \
+        --bf-rt-schema "${smoke_dir}/${model}.bfrt.json" \
+        --context "${smoke_dir}/${model}.context.json" \
+        --tdi-builder-conf "${smoke_dir}/${model}.conf" \
+        -o "${smoke_dir}/${model}.spec" "${psa_source}"
+    test -s "${smoke_dir}/${model}.bmv2.json"
+    test -s "${smoke_dir}/${model}.spec"
+done
+echo "P4Pi Planter image smoke test passed"

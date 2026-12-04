@@ -1,0 +1,13 @@
+bridge-utils
+ethtool
+iproute2
+iputils-ping
+jq
+mininet
+openvswitch-switch
+procps
+python3-scapy
+python3-six
+python3-thrift
+tcpdump
+tcpreplay

@@ -1,1 +1,0 @@
-This folder contains Planter-supported front end modules. Please refer to ```./Docs/Planter_User_Document.pdf```for further information.
