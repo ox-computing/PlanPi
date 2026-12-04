@@ -1,6 +1,6 @@
-# R2 source baseline
+# Release sources
 
-| Component | Source | R2 identity |
+| Component | Source | Version or commit |
 |---|---|---|
 | pi-gen | https://github.com/RPi-Distro/pi-gen | `ca8aeed0ae300c2a89f55ce9617d5f96a27e99e5` |
 | Planter | Authorized private source snapshot | `a9dcc33e9f85` plus local changes; commit alone is not sufficient |
@@ -10,8 +10,5 @@
 | DPDK | Bundled in target snapshot, with compatibility patch | 23.11.7 |
 | System libraries | Debian Trixie and Raspberry Pi APT sources configured by pi-gen | Archive snapshots not yet locked |
 
-This is a provenance baseline, not a complete dependency lock. Collect the
-actual APT package versions and origins, source snapshot hashes, patch hashes,
-and runtime library resolution before releasing. DPDK is bundled under
-`/opt/p4pi`; Debian runtime dependencies come from APT. Keep private
-machine inventories in the ignored `manifests/local/` directory.
+DPDK is bundled under `/opt/p4pi`. System dependencies are installed from
+the configured APT repositories at build time.
